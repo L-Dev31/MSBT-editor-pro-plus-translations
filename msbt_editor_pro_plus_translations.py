@@ -662,14 +662,20 @@ class gui():
 
     def open_file(self):
         if self.modified == True:
-            match ConfirmationPrompt(self.window, "Msbt Editor Pro + Translations", "Would you like to save before opening another file?", ("Yes", "No", "Cancel"), 2).choice:
-                case 0:
-                    self.save()
-                    self.open_msbt()
-                case 1:
-                    self.open_msbt()
-                case 2:
-                    pass
+            choice = ConfirmationPrompt(
+                self.window,
+                "Msbt Editor Pro + Translations",
+                "Would you like to save before opening another file?",
+                ("Yes", "No", "Cancel"),
+                2
+            ).choice
+            if choice == 0:
+                self.save()
+                self.open_msbt()
+            elif choice == 1:
+                self.open_msbt()
+            elif choice == 2:
+                pass
         else:
             self.open_msbt()
 
@@ -681,9 +687,9 @@ class gui():
         if new_dir != '': 
             self.msbt_dir = new_dir
             self.window.title("Msbt Editor Pro + Translations - "+self.msbt_dir[self.msbt_dir.rindex("/")+1:])
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(self.msbt_dir[:self.msbt_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(self.msbt_dir[:self.msbt_dir.rindex("/")+1])
 
             self.save_dir = self.msbt_dir
             self.msbt = msbt(self.msbt_dir)
@@ -762,17 +768,23 @@ class gui():
 
     def remove_label(self):
         cur_index = self.labels_listbox.curselection()[0]
-        match ConfirmationPrompt(self.window, "Msbt Editor Pro + Translations", f"Are you sure you want to delete \"{self.Labels_List[cur_index]}\"?", ("Yes", "No"), 1).choice:
-            case 0:
-                for i in range(len(self.msbt.lbl1.Labels)):
-                    if self.msbt.lbl1.Labels[i].name == self.Labels_List[cur_index]:
-                        break
-                self.msbt.remove_label(self.msbt.lbl1.Labels[i])
-                self.Labels_List = self.Labels_List[:cur_index] + self.Labels_List[cur_index+1:]
-                self.labels_listbox_value.set(self.Labels_List)
-                self.modified = True
-            case 1:
-                pass
+        choice = ConfirmationPrompt(
+            self.window,
+            "Msbt Editor Pro + Translations",
+            f"Are you sure you want to delete \"{self.Labels_List[cur_index]}\"?",
+            ("Yes", "No"),
+            1
+        ).choice
+        if choice == 0:
+            for i in range(len(self.msbt.lbl1.Labels)):
+                if self.msbt.lbl1.Labels[i].name == self.Labels_List[cur_index]:
+                    break
+            self.msbt.remove_label(self.msbt.lbl1.Labels[i])
+            self.Labels_List = self.Labels_List[:cur_index] + self.Labels_List[cur_index+1:]
+            self.labels_listbox_value.set(self.Labels_List)
+            self.modified = True
+        elif choice == 1:
+            pass
 
     def save(self):
         self.msbt.save(self.save_dir)
@@ -791,9 +803,9 @@ class gui():
         if new_dir != '':
             self.save_dir = new_dir
 
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(self.save_dir[:self.save_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(self.save_dir[:self.save_dir.rindex("/")+1])
 
             self.save()
 
@@ -803,9 +815,9 @@ class gui():
                                         title="Please create a name for your csv file:",
                                 filetypes=[("Comma Seperated Value Files", ".csv")])
         if csv_dir != '' and self.msbt != None:
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
             coded_export(self.msbt, csv_dir)
 
     def batch_coded_export(self):
@@ -821,9 +833,9 @@ class gui():
             )
 
         if msbt_folder_dir != '':
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(msbt_folder_dir[:msbt_folder_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(msbt_folder_dir[:msbt_folder_dir.rindex("/")+1])
 
             msbt_folder_dir += "/"
 
@@ -839,9 +851,9 @@ class gui():
                 )
 
             if csv_dir != '':
-                cache_file = open(cache_file_dir, 'w')
-                cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
-                cache_file.close()
+                os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+                with open(cache_file_dir, 'w') as cache_file:
+                    cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
 
                 csv_dir += "/"
 
@@ -853,9 +865,9 @@ class gui():
                                 title="Please select a csv file with \"coded\" strings:",
                                 filetypes=[("Comma Seperated Value Files", ".csv")])
         if csv_dir != '' and self.msbt != None:
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
             coded_import(self.msbt, csv_dir, self.save_dir)
             self.modified = False
             
@@ -884,9 +896,9 @@ class gui():
             )
 
         if msbt_folder_dir != '':
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(msbt_folder_dir[:msbt_folder_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(msbt_folder_dir[:msbt_folder_dir.rindex("/")+1])
 
             msbt_folder_dir += "/"
             msg = "Please select a folder containing the csv files:"
@@ -901,9 +913,9 @@ class gui():
                 )
 
             if csv_dir != '':
-                cache_file = open(cache_file_dir, 'w')
-                cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
-                cache_file.close()
+                os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+                with open(cache_file_dir, 'w') as cache_file:
+                    cache_file.write(csv_dir[:csv_dir.rindex("/")+1])
 
                 csv_dir += "/"
                 msg = "Please select a folder to save the new msbt files to:"
@@ -982,9 +994,9 @@ class gui():
                                 title="Please select a text file with \"clean\" strings:",
                                 filetypes=[("Text Files", ".txt")])
         if txt_dir != '' and self.msbt != None:
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(txt_dir[:txt_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(txt_dir[:txt_dir.rindex("/")+1])
             clean_import(self.msbt, txt_dir, self.save_dir)
             self.modified = False
             
@@ -1013,9 +1025,9 @@ class gui():
             )
 
         if msbt_folder_dir != '':
-            cache_file = open(cache_file_dir, 'w')
-            cache_file.write(msbt_folder_dir[:msbt_folder_dir.rindex("/")+1])
-            cache_file.close()
+            os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+            with open(cache_file_dir, 'w') as cache_file:
+                cache_file.write(msbt_folder_dir[:msbt_folder_dir.rindex("/")+1])
 
             msbt_folder_dir += "/"
             msg = "Please select a folder containing the \"clean\" text files:"
@@ -1030,9 +1042,9 @@ class gui():
                 )
 
             if txt_dir != '':
-                cache_file = open(cache_file_dir, 'w')
-                cache_file.write(txt_dir[:txt_dir.rindex("/")+1])
-                cache_file.close()
+                os.makedirs(os.path.dirname(cache_file_dir), exist_ok=True)
+                with open(cache_file_dir, 'w') as cache_file:
+                    cache_file.write(txt_dir[:txt_dir.rindex("/")+1])
 
                 txt_dir += "/"
                 msg = "Please select a folder to save the new msbt files to:"
