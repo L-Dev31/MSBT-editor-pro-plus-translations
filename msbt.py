@@ -31,8 +31,7 @@ def parse_msbt_string(string, encoding): # Represent control codes in a readable
     ind = 0
     parsed_string = ""
     while ind < string_len:
-        match string[ind]:
-            case '\x0E': # Escape code.
+        if string[ind] == '\x0E': # Escape code.
                 ind += 1
                 group = ord(string[ind]) # First uint16.
                 ind += 1
@@ -53,12 +52,11 @@ def parse_msbt_string(string, encoding): # Represent control codes in a readable
                             if attr_bytes == "":
                                 new_tag = f"<{tag}>"
                             else:
-                                match tag:
-                                    case "Ruby":
+                                if tag == "Ruby":
                                         attr = "{"+':'.join([str(ord(i)) for i in attr_bytes[:2]])+"}"+attr_bytes[2:]
-                                    case "Color":
+                                elif tag == "Color":
                                         attr = '#'+''.join([(hex(i))[2:].zfill(2) for i in attr_bytes.encode(encoding)])
-                                    case _:
+                                else:
                                         attr = ' '.join([str(ord(i)) for i in attr_bytes])
                                 new_tag = f"<{tag}=\"{attr}\">"
                         else:
@@ -69,7 +67,7 @@ def parse_msbt_string(string, encoding): # Represent control codes in a readable
                 
                 ind = extra-1
                 parsed_string += new_tag
-            case '\x0F': # Indicates the end of a particular code's affect, always 6 bytes.
+        elif string[ind] == '\x0F': # Indicates the end of a particular code's affect, always 6 bytes.
                 ind += 1
                 group = ord(string[ind])
                 ind += 1
@@ -84,14 +82,14 @@ def parse_msbt_string(string, encoding): # Represent control codes in a readable
                         else:
                             new_tag = f"</[{group}:{tag}]>"
                 parsed_string += new_tag
-            case "\\"|"<": # Backslash replacments.
+        elif string[ind] in ("\\", "<"): # Backslash replacments.
                 parsed_string += "\\"+string[ind]
-            case '\x00': # End of string.
+        elif string[ind] == '\x00': # End of string.
                 parsed_string += "</eos>"
                 break
-            case '\x0A':
+        elif string[ind] == '\x0A':
                 parsed_string += "</br>"
-            case _:
+        else:
                 parsed_string += string[ind]
         ind += 1
     return parsed_string
@@ -171,8 +169,7 @@ def compile_msbt_string(parsed_string, encoding):
                             attr_info_end = cur_code.index('"', attr_info_start)
                             tag = cur_code[code_ind:equal_index]
                             attr_info = cur_code[attr_info_start:attr_info_end]
-                            match tag:
-                                case "Ruby":
+                            if tag == "Ruby":
                                     if not ("{" in attr_info and ":" in attr_info and "}" in attr_info):
                                         raise UnmatchedCodeError("The Ruby code must contain 2 16-bit integers within braces before the string.")
                                     attr_ind = attr_info.index("{")+1
@@ -183,9 +180,9 @@ def compile_msbt_string(parsed_string, encoding):
                                     attr += chr(int(attr_info[attr_ind:attr_end]))
                                     attr_ind = attr_end + 1
                                     attr += attr_info[attr_ind:]
-                                case "Color":
+                            elif tag == "Color":
                                     attr = bytes.fromhex(attr_info[attr_info.index("#")+1:]).decode(encoding)
-                                case _:
+                            else:
                                     attr = ''.join( chr(int(i)) for i in attr_info.split(" ") )
                             
                             compiled_code = escape_char + Tag_Bytes[tag] + chr(len(attr)<<1) + attr
@@ -216,8 +213,7 @@ def clean_string_export(coded_string):
     Clean_Strings_List = []
     clean_string = ""
     while ind < string_len:
-        match coded_string[ind]:
-            case "<":
+        if coded_string[ind] == "<":
                 #previous_char =  coded_string[ind-1] 
                 #or previous_char not in [">"," "]
                 ind += 1
@@ -231,14 +227,14 @@ def clean_string_export(coded_string):
                 elif clean_string[-1:] not in (" ", ""):
                     clean_string += " "
                 ind = next_ind
-            case "\\":
+        elif coded_string[ind] == "\\":
                 ind += 1
                 clean_string += coded_string[ind]
-            case "." | "?" | "!":
+        elif coded_string[ind] in (".", "?", "!"):
                 if clean_string[-1:] == " ":
                     clean_string = clean_string[:-1]
                 clean_string += coded_string[ind]
-            case _:
+        else:
                 clean_string += coded_string[ind]
         ind += 1
     if clean_string[-1:] == " ":
@@ -571,8 +567,12 @@ class reader():
 
 class header():
     def __init__(self, msbt_file):
-        self.identifier = msbt_file.read(8).decode()
-        if self.identifier != 'MsgStdBn':
+        ident_bytes = msbt_file.read(8)
+        try:
+            self.identifier = ident_bytes.decode('ascii')
+        except Exception:
+            self.identifier = ''
+        if ident_bytes != b'MsgStdBn':
             raise InvalidMsbtError("This is not a valid msbt file.")
         self.byte_order_mark = msbt_file.read(2)
         self.byte_order = 'le' if self.byte_order_mark[0] > self.byte_order_mark[1] else 'be'
@@ -713,24 +713,23 @@ class msbt():
         for i in range(self.header.number_of_sections):
             section_name = self.msbt_file.read(4).decode()
             self.msbt_file.seek(-4,1)
-            match section_name:
-                case "LBL1":
+            if section_name == "LBL1":
                     self.lbl1 = LBL1(self.msbt_file, self.int_read)
                     if len(self.lbl1.Labels) > 0:
                         self.has_labels = True
                     self.padding_seek()
-                case "NLI1":
+            elif section_name == "NLI1":
                     self.nli1 = NLI1(self.msbt_file, self.int_read)
                     self.padding_seek()
-                case "ATO1":
+            elif section_name == "ATO1":
                     self.ato1 = ATO1(self.msbt_file, self.int_read)
-                case "ATR1":
+            elif section_name == "ATR1":
                     self.atr1 = ATR1(self.msbt_file, self.int_read)
                     self.padding_seek()
-                case "TSY1":
+            elif section_name == "TSY1":
                     self.tsy1 = TSY1(self.msbt_file, self.int_read)
                     self.padding_seek()
-                case "TXT2":
+            elif section_name == "TXT2":
                     self.txt2 = TXT2(self.msbt_file, self, self.int_read)
                     #print(self.txt2.Original_Strings)
                     self.padding_seek()
@@ -798,18 +797,17 @@ class msbt():
         self.new_file.write(self.header.filesize.to_bytes(4, 'little' if self.header.byte_order == 'le' else 'big'))
         self.new_file.write(self.header.unknown4)
         for section in self.Section_Order:
-            match section:
-                case "LBL1":
+            if section == "LBL1":
                     self.write_LBL1()
-                case "NLI1":
+            elif section == "NLI1":
                     self.write_NLI1()
-                case "ATO1":
+            elif section == "ATO1":
                     self.write_ATO1()
-                case "ATR1":
+            elif section == "ATR1":
                     self.write_ATR1()
-                case "TSY1":
+            elif section == "TSY1":
                     self.write_TSY1()
-                case "TXT2":
+            elif section == "TXT2":
                     self.write_TXT2()
 
         file_size = self.new_file.tell()
@@ -1027,20 +1025,19 @@ def clean_import(msbt, txt_dir, save_dir):
         Nums += [num]
     Strings_List = []
     rind = 0
-    match mode:
-        case 0: # PageBreaks and newlines are added into the strings.
+    if mode == 0: # PageBreaks and newlines are added into the strings.
             for i, org in zip(Nums, msbt.txt2.Strings):
                 Strings_List += (auto_format_string_textbox(file_strings[rind:i], org),)
                 rind = i
-        case 1: # Newlines are added into the strings.
+    elif mode == 1: # Newlines are added into the strings.
             for i, org in zip(Nums, msbt.txt2.Strings):
                 Strings_List += (auto_format_string_newline(file_strings[rind:i], org),)
                 rind = i
-        case 2: # Only codes in the original string are added.
+    elif mode == 2: # Only codes in the original string are added.
             for i, org in zip(Nums, msbt.txt2.Strings):
                 Strings_List += (auto_format_string_code(file_strings[rind:i], org),)
                 rind = i
-        case 3: # No codes are added.
+    elif mode == 3: # No codes are added.
             Strings_List = [string+"</eos>" for string in file_strings]
 
     msbt.txt2.Strings = Strings_List

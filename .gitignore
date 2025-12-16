@@ -1,0 +1,29 @@
+# Python caches and virtual envs
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Editor/OS noise
+.DS_Store
+Thumbs.db
+
+# Tool caches
+.cache/
+cache/
+
+# Large/raw MSBT text assets (keep workspace clean)
+Textes/
+*.msbt
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Jupyter and notebooks (none expected here)
+.ipynb_checkpoints/
+
+# Environment files
+.env
+.env.*

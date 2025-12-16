@@ -81,8 +81,8 @@ A powerful and user-friendly editor for MSBT files with built-in translation cap
 
 ## Requirements
 
-- Python 3.8+
-- Pillow (`pip install pillow`)
+- Python 3.8+ (I recommend Python 3.9.13)
+- Pillow (`pip install pillow==10.1.0`)
 - googletrans (`pip install googletrans==4.0.0-rc1`)
 
 ---
@@ -93,4 +93,4 @@ Contributions are welcome! Please open an issue or submit a pull request for any
 
 ---
 
-*Made with ❤️ for the modding community by L-DEV, work based on MSBT editor pro by [Unknown Person... :sob:]*
+*Made with ❤️ for the modding community by L-DEV (original) and BlocBlocTheBloc (bugfix fork), based on MSBT Editor Pro by [Unknown Person... :sob:]*
